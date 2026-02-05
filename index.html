@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bússola do Gestor · Instituto Salto</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: linear-gradient(160deg, #faf8f5 0%, #f0ede8 100%); min-height: 100vh; }
+    #root { min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    // ─── DATA ────────────────────────────────────────────────────────────
+    const COMPETENCIES = [
+      { id: "1.1", dimension: "P1", dimensionName: "Propósito", name: "Conduz a escola com visão clara e compartilhada", weight: 2, levels: [
+        "Reconheço a importância de uma visão para a escola, mas ainda atuo de forma reativa, com pouca clareza sobre prioridades e sem envolver a equipe no planejamento.",
+        "Comunico metas básicas, defino algumas prioridades de forma mais explícita e começo a envolver a equipe na revisão do PPP, ainda sem constância ou sistematização.",
+        "Construo visão clara com a comunidade, uso o PPP para orientar decisões, reviso prioridades com regularidade e mobilizo a equipe em torno de objetivos comuns.",
+        "Minha escola tem visão reconhecida na rede; sistematizo processos de participação e inspiro outras unidades a construir projetos consistentes e colaborativos."
+      ]},
+      { id: "1.2", dimension: "P1", dimensionName: "Propósito", name: "Coloca a aprendizagem e o desenvolvimento integral no centro", weight: 3, levels: [
+        "Reconheço os desafios de aprendizagem, mas ainda priorizo demandas administrativas acima das pedagógicas.",
+        "Dedico mais tempo às decisões pedagógicas e começo a usar dados básicos para compreender resultados de aprendizagem.",
+        "Organizo tempo e recursos para garantir foco pedagógico; uso dados para orientar ações; articulo acolhimento, inclusão e rigor acadêmico.",
+        "Sou reconhecido(a) pela capacidade de orientar a escola para a aprendizagem com equidade e compartilho estratégias com outras escolas e redes."
+      ]},
+      { id: "1.3", dimension: "P1", dimensionName: "Propósito", name: "Age como líder público comprometido com o interesse coletivo", weight: 1, levels: [
+        "Demonstro boa vontade, mas ainda enfrento dificuldades para tomar decisões transparentes e coerentes em contextos de pressão.",
+        "Busco justificativas técnicas para decisões, comunico com mais clareza e começo a fortalecer processos éticos junto à equipe.",
+        "Decido com integridade, justiça e transparência; lido com conflitos com firmeza; mantenho coerência entre discurso e prática.",
+        "Torno-me exemplo de liderança ética na rede; oriento outros gestores; minhas práticas influenciam formações, diretrizes e políticas de gestão."
+      ]},
+      { id: "1.4", dimension: "P1", dimensionName: "Propósito", name: "Sustenta uma cultura de altas expectativas com acolhimento", weight: 2, levels: [
+        "Demonstro preocupação com desempenho, mas comunico expectativas de forma irregular ou pouco alinhada ao apoio a estudantes e equipe.",
+        "Passo a combinar exigência com apoio; reforço metas; reconheço avanços, ainda sem manter uma rotina consistente de acompanhamento.",
+        "Construo cultura em que estudantes e profissionais se sentem apoiados e desafiados; uso feedback, reconhecimento e diálogo para sustentar altas expectativas.",
+        "Minha escola é reconhecida pelo clima de altas expectativas e pertencimento; compartilho práticas que inspiram outras unidades a fortalecer sua cultura escolar."
+      ]},
+      { id: "2.1", dimension: "P2", dimensionName: "Pedagogia", name: "Observa, acompanha e apoia o trabalho pedagógico", weight: 3, levels: [
+        "Realizo visitas de sala pontuais, geralmente motivadas por problemas. Ofereço orientações gerais, ainda pouco conectadas às necessidades reais da prática docente.",
+        "Organizo uma rotina básica de observação e registro aspectos essenciais. Dou feedbacks mais específicos e acolhedores, ainda sem acompanhamento sistemático ao longo do tempo.",
+        "Mantenho rotina consistente de observações; ofereço feedback formativo claro, construtivo e baseado em evidências; acompanho planos pedagógicos e apoio docentes em metas de desenvolvimento.",
+        "Sistematizo práticas de acompanhamento usadas por outros gestores; formo pares; construo cultura de prática reflexiva sustentada por ciclos regulares de observação e feedback."
+      ]},
+      { id: "2.2", dimension: "P2", dimensionName: "Pedagogia", name: "Usa dados de aprendizagem para orientar decisões", weight: 2, levels: [
+        "Tenho acesso a dados, mas utilizo pouco. Minhas decisões pedagógicas ainda se baseiam mais em impressões do que em informações sistemáticas.",
+        "Passo a analisar resultados básicos do cotidiano pedagógico (participação, avaliações internas, frequência) e começo a relacioná-los com práticas de sala de aula.",
+        "Analiso diferentes fontes de dados pedagógicos, identifico desigualdades de aprendizagem, cruzo indicadores, compartilho achados com a equipe e planejo ações focalizadas.",
+        "Torno-me referência no uso pedagógico de dados; promovo formações sobre análise de dados; inspiro e apoio outras escolas a implementarem estratégias de monitoramento."
+      ]},
+      { id: "2.3", dimension: "P2", dimensionName: "Pedagogia", name: "Promove formação docente contínua e relevante", weight: 2, levels: [
+        "Organizo formações de forma reativa, baseadas em demandas emergenciais ou orientações externas, sem conexão clara com prioridades pedagógicas.",
+        "Planejo formações mais alinhadas ao PPP, identifico necessidades da equipe e começo a integrar momentos de estudo e troca.",
+        "Construo plano sólido de formação contínua, articulo especialistas, promovo práticas colaborativas, conecto teoria e prática e garanto tempo protegido para aprender.",
+        "Minha escola se torna polo de aprendizagem; sistematizo experiências formativas; participo de redes de desenvolvimento docente e influencio políticas de formação."
+      ]},
+      { id: "2.4", dimension: "P2", dimensionName: "Pedagogia", name: "Integra currículo, avaliação e metodologias", weight: 1, levels: [
+        "Reconheço documentos curriculares, mas a articulação entre o que se ensina, como se ensina e como se avalia ainda é pouco clara na escola.",
+        "Estabeleço diálogos mais frequentes com docentes sobre currículo e avaliação; incentivo ajustes pontuais em metodologias.",
+        "Crio coerência entre currículo, metodologias, tempos, espaços e avaliações; apoio o uso de instrumentos variados; garanto alinhamento entre planejamento e prática.",
+        "Contribuo para revisões curriculares da rede; sistematizo práticas de integração; inspiro escolas a fortalecer coerência pedagógica e foco em aprendizagens essenciais."
+      ]},
+      { id: "2.5", dimension: "P2", dimensionName: "Pedagogia", name: "Articula estratégias de inclusão e personalização", weight: 1, levels: [
+        "Reconheço a diversidade dos estudantes, mas apoio ações inclusivas apenas de maneira pontual.",
+        "Organizo adaptações básicas, inicio diálogo com profissionais de apoio e identifico necessidades específicas de grupos ou estudantes.",
+        "Sustento planos articulados de inclusão; garanto participação de todos; apoio docentes a diferenciar estratégias.",
+        "Sou reconhecido(a) pela condução ética e eficaz de inclusão; compartilho práticas com a rede; formo docentes e gestores sobre atendimento, equidade e personalização."
+      ]},
+      { id: "3.1", dimension: "P3", dimensionName: "Pessoas", name: "Desenvolve e acompanha profissionais da escola", weight: 2, levels: [
+        "Faço orientações pontuais, geralmente reativas. Ainda não realizo conversas sistemáticas sobre desenvolvimento ou acompanhamento da prática.",
+        "Organizo conversas individuais com alguns profissionais, defino metas básicas e acompanho avanços de maneira irregular, ainda com pouca sistematização.",
+        "Mantenho rotina de desenvolvimento profissional com toda a equipe; defino metas claras; ofereço orientação específica; registro avanços e ajusto planos.",
+        "Acompanho e desenvolvo equipes de forma inspiradora; formo outros gestores sobre coaching educacional; sistematizo práticas de acompanhamento usadas pela rede."
+      ]},
+      { id: "3.2", dimension: "P3", dimensionName: "Pessoas", name: "Cultiva segurança psicológica e colaboração", weight: 3, levels: [
+        "Demonstro abertura ao diálogo, mas ainda existe medo, silêncio ou desconfiança na equipe. Conflitos são deixados de lado ou tratados superficialmente.",
+        "Crio espaços de fala e escuta, estabeleço rotinas básicas de colaboração e intervenho quando há tensões mais evidentes.",
+        "Construo ambiente em que as pessoas dizem a verdade sem medo; incentivo colaboração real; acolho vulnerabilidades; combato rumores e fofocas com práticas de transparência.",
+        "Minha escola é reconhecida por ter clima saudável e colaborativo; práticas de segurança psicológica tornam-se referência; contribuo com formações sobre cultura organizacional."
+      ]},
+      { id: "3.3", dimension: "P3", dimensionName: "Pessoas", name: "Enfrenta discriminações e conflitos com justiça", weight: 2, levels: [
+        "Tenho boa intenção, mas hesito em intervir diante de situações de racismo, machismo, LGBTfobia, assédio ou violência. Minhas respostas ainda são lentas ou pouco firmes.",
+        "Enfrento discriminações com mais rapidez, procuro apoio da rede quando necessário e comunico-me com mais clareza e firmeza.",
+        "Intervenho com justiça e firmeza sempre que há discriminação ou violência; documento casos; aciono a rede de proteção; protejo estudantes e profissionais com postura ética.",
+        "Torno-me exemplo de atuação ética; conduzo formações sobre convivência e direitos; inspiro políticas da rede e apoio outros gestores na condução de casos complexos."
+      ]},
+      { id: "3.4", dimension: "P3", dimensionName: "Pessoas", name: "Organiza o trabalho com clareza e respeito", weight: 1, levels: [
+        "Defino algumas tarefas, mas as expectativas são ambíguas e a equipe tem dúvidas sobre papéis e responsabilidades.",
+        "Melhoro a distribuição de funções, estabeleço rotinas mais claras e começo a ajustar práticas e fluxos de comunicação.",
+        "Garanto clareza de funções, processos, horários e rotinas; reduzo ambiguidades; facilito o trabalho pedagógico; comunico decisões com transparência.",
+        "Sou reconhecido(a) pela capacidade de estruturar equipes de forma eficiente e humana; apoio a rede a revisar práticas de organização escolar."
+      ]},
+      { id: "3.5", dimension: "P3", dimensionName: "Pessoas", name: "Promove bem-estar profissional e apoio mútuo", weight: 1, levels: [
+        "Reconheço dificuldades da equipe, mas ofereço suporte de maneira informal e irregular.",
+        "Adoto algumas práticas de apoio (momentos de escuta, encaminhamentos, ajustes de rotina) e crio espaços de convivência.",
+        "Promovo cultura de apoio mútuo; observo sinais de sobrecarga; equilibro demandas; organizo estratégias preventivas de bem-estar.",
+        "Torno-me referência em saúde ocupacional e bem-estar profissional; contribuo para políticas de valorização docente; inspiro outras escolas a adotarem práticas de apoio."
+      ]},
+    ];
+
+    const DIMENSIONS = [
+      { id: "P1", name: "Propósito", color: "#E57024", subtitle: "O diretor como guardião da missão pública da escola" },
+      { id: "P2", name: "Pedagogia", color: "#5B2E91", subtitle: "O diretor como líder da aprendizagem" },
+      { id: "P3", name: "Pessoas", color: "#2E7D91", subtitle: "O diretor como líder que valoriza e apoia sua equipe" }
+    ];
+
+    const LEVEL_LABELS = ["Inicial", "Em Desenvolvimento", "Avançado", "Referência"];
+    const LEVEL_COLORS = ["#D94F4F", "#E5A024", "#5BA02E", "#2E7D91"];
+
+    function shuffleWithSeed(arr) {
+      const shuffled = [...arr];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    // ─── RADAR CHART ──────────────────────────────────────────────────
+    function RadarChart({ dimensions, answers }) {
+      const size = 340;
+      const center = size / 2;
+      const maxRadius = 110;
+      const gridLevels = [1, 2, 3, 4];
+
+      const dimScores = dimensions.map(dim => {
+        const comps = COMPETENCIES.filter(c => c.dimension === dim.id);
+        const answered = comps.filter(c => answers[c.id] !== undefined);
+        if (answered.length === 0) return 0;
+        return answered.reduce((sum, c) => sum + (answers[c.id] + 1), 0) / answered.length;
+      });
+
+      const angleFor = (i) => (Math.PI * 2 * i) / dimensions.length - Math.PI / 2;
+
+      const dataPoints = dimScores.map((score, i) => {
+        const angle = angleFor(i);
+        const r = (score / 4) * maxRadius;
+        return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) };
+      });
+
+      return (
+        <svg width="100%" viewBox={`0 0 ${size} ${size}`} style={{ display: "block", margin: "0 auto", maxWidth: 340 }}>
+          {gridLevels.map((level) => {
+            const r = (level / 4) * maxRadius;
+            const pts = dimensions.map((_, i) => {
+              const a = angleFor(i);
+              return `${center + r * Math.cos(a)},${center + r * Math.sin(a)}`;
+            }).join(" ");
+            return <polygon key={level} points={pts} fill="none" stroke="#e0ddd8" strokeWidth={1} opacity={0.5} />;
+          })}
+          {dimensions.map((dim, i) => {
+            const a = angleFor(i);
+            return <line key={dim.id} x1={center} y1={center} x2={center + maxRadius * Math.cos(a)} y2={center + maxRadius * Math.sin(a)} stroke="#d5d0cb" strokeWidth={1} />;
+          })}
+          <polygon points={dataPoints.map(p => `${p.x},${p.y}`).join(" ")} fill="rgba(91,46,145,0.12)" stroke="#5B2E91" strokeWidth={2.5} strokeLinejoin="round" />
+          {dataPoints.map((p, i) => (
+            <circle key={i} cx={p.x} cy={p.y} r={6} fill={dimensions[i].color} stroke="#fff" strokeWidth={2.5} />
+          ))}
+          {dimensions.map((dim, i) => {
+            const a = angleFor(i);
+            const labelR = maxRadius + 32;
+            const lx = center + labelR * Math.cos(a);
+            const ly = center + labelR * Math.sin(a);
+            const score = dimScores[i];
+            let anchor = "middle";
+            if (Math.cos(a) > 0.25) anchor = "start";
+            if (Math.cos(a) < -0.25) anchor = "end";
+            return (
+              <g key={dim.id}>
+                <text x={lx} y={ly - 8} textAnchor={anchor} fontSize={13} fontWeight={700} fill={dim.color} fontFamily="'DM Sans',sans-serif">{dim.name}</text>
+                <text x={lx} y={ly + 8} textAnchor={anchor} fontSize={12} fontWeight={600} fill="#8a8580" fontFamily="'DM Sans',sans-serif">{score.toFixed(1)} / 4.0</text>
+              </g>
+            );
+          })}
+          {gridLevels.map((level, idx) => {
+            const r = (level / 4) * maxRadius;
+            return <text key={level} x={center + 6} y={center - r - 3} fontSize={9} fill="#bbb" fontFamily="'DM Sans',sans-serif">{["Ini", "Des", "Ava", "Ref"][idx]}</text>;
+          })}
+        </svg>
+      );
+    }
+
+    // ─── CONTRADICTION DETECTION ────────────────────────────────────────
+    const CONTRADICTION_RULES = [
+      { compA: "1.2", compB: "2.2", minGap: 2, message: "Você indicou nível alto em colocar a aprendizagem no centro (1.2), mas nível baixo em usar dados de aprendizagem (2.2). Centralizar a aprendizagem normalmente exige uso consistente de dados para orientar decisões. Vale refletir: como você acompanha se a aprendizagem está de fato acontecendo?" },
+      { compA: "2.3", compB: "2.1", minGap: 2, message: "Seu perfil mostra nível alto em formação docente (2.3), mas nível baixo em acompanhamento pedagógico (2.1). A formação costuma ser mais eficaz quando nasce da observação da prática. Você consegue identificar necessidades formativas sem acompanhar sistematicamente o trabalho em sala?" },
+      { compA: "3.2", compB: "3.3", minGap: 2, message: "Você indicou nível alto em segurança psicológica (3.2), mas nível baixo em enfrentamento de discriminações (3.3). A segurança psicológica real depende de ações firmes contra racismo, machismo, LGBTfobia e outras violências. Um clima aparentemente harmonioso pode esconder silenciamentos." },
+      { compA: "1.4", compB: "3.1", minGap: 2, message: "Seu perfil indica nível alto em altas expectativas com acolhimento (1.4), mas nível baixo em desenvolvimento de profissionais (3.1). Sustentar altas expectativas exige investimento concreto no crescimento da equipe. Como você apoia as pessoas a alcançarem o que espera delas?" },
+      { compA: "1.1", compB: "1.2", minGap: 2, message: "Você indicou nível alto em visão clara e compartilhada (1.1), mas nível baixo em colocar a aprendizagem no centro (1.2). Uma visão de escola que não prioriza a aprendizagem pode estar centrada em outros aspectos. Vale perguntar: a aprendizagem dos estudantes é realmente o centro da sua visão?" },
+      { compA: "2.1", compB: "2.2", minGap: 2, message: "Seu perfil mostra nível alto em acompanhamento pedagógico (2.1), mas nível baixo em uso de dados (2.2). Observar a prática é essencial, mas sem dados sistemáticos, as observações podem ficar subjetivas. Como você transforma o que observa em evidências para a equipe?" },
+      { compA: "3.1", compB: "3.4", minGap: 2, message: "Você indicou nível alto em desenvolvimento de profissionais (3.1), mas nível baixo em organização do trabalho (3.4). Se papéis e rotinas não estão claros, o desenvolvimento individual pode se perder na confusão operacional. Vale refletir sobre como a estrutura organizacional apoia o crescimento da equipe." },
+      { compA: "1.2", compB: "2.5", minGap: 2, message: "Seu perfil indica nível alto em aprendizagem no centro (1.2), mas nível baixo em inclusão e personalização (2.5). Se a aprendizagem é central, ela precisa alcançar todos os estudantes, inclusive aqueles com diferentes ritmos, histórias e necessidades." },
+    ];
+
+    function detectContradictions(answers) {
+      const results = [];
+      for (const rule of CONTRADICTION_RULES) {
+        const levelA = answers[rule.compA];
+        const levelB = answers[rule.compB];
+        if (levelA === undefined || levelB === undefined) continue;
+        if (levelA - levelB >= rule.minGap) {
+          results.push({ compA: rule.compA, compB: rule.compB, levelA, levelB, message: rule.message });
+        }
+      }
+      return results;
+    }
+
+    // ─── BAR CHART ──────────────────────────────────────────────────────
+    function DimensionBarChart({ dimensions, answers }) {
+      return (
+        <div style={{ marginBottom: 8 }}>
+          {dimensions.map(dim => {
+            const comps = COMPETENCIES.filter(c => c.dimension === dim.id);
+            const answered = comps.filter(c => answers[c.id] !== undefined);
+            const avg = answered.length > 0 ? answered.reduce((sum, c) => sum + (answers[c.id] + 1), 0) / answered.length : 0;
+            return (
+              <div key={dim.id} style={{ marginBottom: 20 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: dim.color }}>{dim.id} · {dim.name}</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: dim.color, fontFamily: "'DM Serif Display', serif" }}>{avg.toFixed(1)}<span style={{ fontSize: 12, fontWeight: 400, color: "#8a8580" }}>/4.0</span></div>
+                </div>
+                {comps.map(comp => {
+                  const level = answers[comp.id];
+                  const pct = level !== undefined ? ((level + 1) / 4) * 100 : 0;
+                  const levelColor = level !== undefined ? LEVEL_COLORS[level] : "#ccc";
+                  const levelLabel = level !== undefined ? LEVEL_LABELS[level] : "—";
+                  return (
+                    <div key={comp.id} style={{ marginBottom: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
+                        <div style={{ fontSize: 12, fontWeight: 500, color: "#4a4540", flex: 1, minWidth: 0 }}>
+                          <span style={{ fontWeight: 700, color: dim.color }}>{comp.id}</span>{" "}{comp.name}
+                          {comp.weight === 3 && <span style={{ color: "#E57024", fontSize: 10, marginLeft: 4 }}>★</span>}
+                        </div>
+                        <div style={{ padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 600, backgroundColor: levelColor + "18", color: levelColor, border: `1px solid ${levelColor}50`, whiteSpace: "nowrap", marginLeft: 8, flexShrink: 0 }}>{levelLabel}</div>
+                      </div>
+                      <div style={{ height: 10, backgroundColor: "#f0ede8", borderRadius: 5, overflow: "hidden", position: "relative" }}>
+                        {[25, 50, 75].map(mark => (<div key={mark} style={{ position: "absolute", left: `${mark}%`, top: 0, bottom: 0, width: 1, backgroundColor: "#e0ddd8", zIndex: 1 }} />))}
+                        <div style={{ height: "100%", width: `${pct}%`, backgroundColor: dim.color, borderRadius: 5, transition: "width 0.8s ease", position: "relative", zIndex: 2 }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+          <div style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
+            {LEVEL_LABELS.map((label, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "#8a8580" }}>
+                <div style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: LEVEL_COLORS[i] }} />{label}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── MAIN APP ──────────────────────────────────────────────────────
+    function App() {
+      const [phase, setPhase] = useState("welcome");
+      const [name, setName] = useState("");
+      const [school, setSchool] = useState("");
+      const [municipality, setMunicipality] = useState("");
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [answers, setAnswers] = useState({});
+      const [selectedFocus, setSelectedFocus] = useState(null);
+      const [wantsMentor, setWantsMentor] = useState(null);
+      const [mentorComp, setMentorComp] = useState(null);
+      const [shuffledOptions, setShuffledOptions] = useState({});
+      const [animating, setAnimating] = useState(false);
+      const [submitted, setSubmitted] = useState(false);
+
+      useEffect(() => {
+        const shuffled = {};
+        COMPETENCIES.forEach(comp => { shuffled[comp.id] = shuffleWithSeed([0, 1, 2, 3]); });
+        setShuffledOptions(shuffled);
+      }, []);
+
+      const currentComp = COMPETENCIES[currentIndex];
+      const currentDim = DIMENSIONS.find(d => d.id === currentComp?.dimension);
+
+      const scores = useMemo(() => {
+        return COMPETENCIES.map(comp => {
+          const level = answers[comp.id];
+          if (level === undefined) return null;
+          return { ...comp, level, gap: 3 - level, priority: (3 - level) * comp.weight };
+        }).filter(s => s !== null);
+      }, [answers]);
+
+      const prioritySuggestions = useMemo(() => {
+        return [...scores].filter(s => s.level <= 1).sort((a, b) => b.priority - a.priority).slice(0, 3);
+      }, [scores]);
+
+      const mentorSuggestions = useMemo(() => {
+        return [...scores].filter(s => s.level >= 2).sort((a, b) => { if (b.level !== a.level) return b.level - a.level; return b.weight - a.weight; }).slice(0, 3);
+      }, [scores]);
+
+      const handleAnswer = (levelIndex) => {
+        setAnswers(prev => ({ ...prev, [currentComp.id]: levelIndex }));
+        if (currentIndex < COMPETENCIES.length - 1) {
+          setAnimating(true);
+          setTimeout(() => { setCurrentIndex(prev => prev + 1); setAnimating(false); }, 300);
+        } else {
+          setTimeout(() => setPhase("results"), 400);
+        }
+      };
+
+      const handleBack = () => {
+        if (currentIndex > 0) {
+          setAnimating(true);
+          setTimeout(() => { setCurrentIndex(prev => prev - 1); setAnimating(false); }, 200);
+        }
+      };
+
+      // ─── WELCOME ─────────────────────────────────────────────────────
+      if (phase === "welcome") {
+        return (
+          <div style={S.container}>
+            <div style={S.welcomeCard}>
+              <div style={S.logoArea}>
+                <img src="https://institutosalto.org.br/wp-content/uploads/2024/06/cropped-logo_salto-1.png" alt="Instituto Salto" style={{ height: 56, marginBottom: 12, objectFit: "contain" }} onError={(e) => { e.target.style.display = 'none'; }} />
+                <div style={S.compassIcon}>🧭</div>
+                <h1 style={S.title}>Bússola do Gestor</h1>
+                <p style={S.subtitle}>Matriz de Competências · 7 Ps</p>
+              </div>
+              <div style={S.welcomeText}>
+                <div style={S.introSection}>
+                  <h3 style={S.introTitle}>O que é?</h3>
+                  <p style={S.introP}>A Bússola do Gestor é uma ferramenta de autoavaliação baseada na <strong>Matriz de Competências dos 7 Ps</strong> do Instituto Salto. Você avaliará <strong>14 competências</strong> das dimensões Propósito, Pedagogia e Pessoas, escolhendo a descrição que mais se aproxima da sua prática atual.</p>
+                </div>
+                <div style={S.introSection}>
+                  <h3 style={S.introTitle}>Para que serve?</h3>
+                  <p style={S.introP}>Seu perfil vai orientar a <strong>personalização da sua formação</strong>: ao final, você escolherá uma competência-foco para desenvolver nos próximos 3 meses e poderá se candidatar a atuar como mentor(a) de outros gestores. A coordenação do programa também usará os resultados para desenhar trilhas formativas sob medida para cada grupo.</p>
+                </div>
+                <div style={S.introSection}>
+                  <h3 style={S.introTitle}>Por que sua honestidade é fundamental?</h3>
+                  <p style={S.introP}>Esta não é uma avaliação de desempenho — é uma ferramenta de desenvolvimento. Lembre-se do <strong>S de Segurança Psicológica</strong> da nossa metodologia SINAPSE: aqui, o erro é bem-vindo e o reconhecimento sincero de onde estamos é o primeiro passo para avançar. Quanto mais honesta for sua autoavaliação, mais precisa será a formação que você vai receber. <strong>Não existem respostas certas ou erradas</strong> — existe a sua prática real, que é o ponto de partida para o crescimento.</p>
+                </div>
+                <p style={{ margin: "16px 0 0", fontSize: 14, color: "#8a8580", lineHeight: 1.5, textAlign: "center" }}>⏱ Tempo estimado: 10 a 15 minutos</p>
+              </div>
+              <div style={S.formGroup}><label style={S.label}>Seu nome</label><input style={S.input} value={name} onChange={e => setName(e.target.value)} placeholder="Nome completo" /></div>
+              <div style={S.formGroup}><label style={S.label}>Escola</label><input style={S.input} value={school} onChange={e => setSchool(e.target.value)} placeholder="Nome da escola" /></div>
+              <div style={S.formGroup}><label style={S.label}>Município / Rede</label><input style={S.input} value={municipality} onChange={e => setMunicipality(e.target.value)} placeholder="Ex: Porto Alegre / RS" /></div>
+              <button style={{ ...S.primaryBtn, opacity: name && school ? 1 : 0.4 }} disabled={!name || !school} onClick={() => setPhase("assessment")}>Iniciar avaliação →</button>
+            </div>
+          </div>
+        );
+      }
+
+      // ─── ASSESSMENT ──────────────────────────────────────────────────
+      if (phase === "assessment") {
+        const progress = ((currentIndex + 1) / COMPETENCIES.length) * 100;
+        const options = shuffledOptions[currentComp.id] || [0, 1, 2, 3];
+        const selectedAnswer = answers[currentComp.id];
+        const prevDim = currentIndex > 0 ? COMPETENCIES[currentIndex - 1].dimension : null;
+        const showDimHeader = prevDim !== currentComp.dimension;
+
+        return (
+          <div style={S.container}>
+            <div style={S.progressContainer}>
+              <div style={S.progressTrack}><div style={{ ...S.progressFill, width: `${progress}%`, backgroundColor: currentDim.color }} /></div>
+              <div style={S.progressLabel}>{currentIndex + 1} de {COMPETENCIES.length}</div>
+            </div>
+            <div style={{ ...S.assessCard, opacity: animating ? 0 : 1, transform: animating ? "translateX(30px)" : "translateX(0)", transition: "all 0.3s ease" }}>
+              <div style={{ ...S.dimBadge, backgroundColor: currentDim.color + "18", color: currentDim.color, borderColor: currentDim.color + "40" }}>{currentDim.id} · {currentDim.name}</div>
+              {showDimHeader && <p style={{ fontSize: 13, color: "#8a8580", margin: "0 0 8px", fontStyle: "italic" }}>{currentDim.subtitle}</p>}
+              <h2 style={S.compTitle}><span style={{ color: currentDim.color, fontWeight: 700 }}>{currentComp.id}</span> {currentComp.name}</h2>
+              <p style={{ fontSize: 14, color: "#6b6560", margin: "0 0 20px", lineHeight: 1.5 }}>Leia as quatro descrições abaixo e escolha a que mais se aproxima da sua prática atual:</p>
+              <div style={S.optionsGrid}>
+                {options.map((levelIdx, displayOrder) => (
+                  <button key={levelIdx} onClick={() => handleAnswer(levelIdx)} style={{ ...S.optionBtn, borderColor: selectedAnswer === levelIdx ? currentDim.color : "#e0ddd8", backgroundColor: selectedAnswer === levelIdx ? currentDim.color + "0C" : "#fff", boxShadow: selectedAnswer === levelIdx ? `0 0 0 2px ${currentDim.color}40` : "none" }}>
+                    <div style={{ ...S.optionLetter, backgroundColor: selectedAnswer === levelIdx ? currentDim.color : "#d5d0cb", color: "#fff" }}>{String.fromCharCode(65 + displayOrder)}</div>
+                    <p style={S.optionText}>{currentComp.levels[levelIdx]}</p>
+                  </button>
+                ))}
+              </div>
+              {currentIndex > 0 && <button style={S.backBtn} onClick={handleBack}>← Voltar</button>}
+            </div>
+          </div>
+        );
+      }
+
+      // ─── RESULTS ─────────────────────────────────────────────────────
+      if (phase === "results") {
+        const contradictions = detectContradictions(answers);
+        return (
+          <div style={S.container}>
+            <div style={S.resultsCard}>
+              <div style={S.compassIcon}>🧭</div>
+              <h1 style={{ ...S.title, fontSize: 26 }}>Seu Perfil, {name.split(" ")[0]}</h1>
+              <p style={{ textAlign: "center", color: "#6b6560", margin: "0 0 24px", fontSize: 14 }}>{school}{municipality ? ` · ${municipality}` : ""}</p>
+              <RadarChart dimensions={DIMENSIONS} answers={answers} />
+              <div style={{ borderTop: "1px solid #e8e4df", margin: "24px 0" }} />
+              <h3 style={{ fontSize: 16, fontWeight: 600, margin: "0 0 16px", color: "#2d2926" }}>Detalhamento por competência</h3>
+              <DimensionBarChart dimensions={DIMENSIONS} answers={answers} />
+              {contradictions.length > 0 && (
+                <div style={{ marginTop: 24 }}>
+                  <div style={{ borderTop: "1px solid #e8e4df", marginBottom: 20 }} />
+                  <h3 style={{ fontSize: 16, fontWeight: 600, margin: "0 0 6px", color: "#2d2926" }}>🔍 Pontos para reflexão</h3>
+                  <p style={{ fontSize: 13, color: "#8a8580", margin: "0 0 14px", lineHeight: 1.5 }}>Identificamos algumas relações entre suas respostas que merecem atenção. Não são "erros" — são convites à reflexão honesta sobre sua prática.</p>
+                  {contradictions.map((c, idx) => (
+                    <div key={idx} style={{ padding: "14px 16px", backgroundColor: "#FFF8F0", border: "1px solid #F0D4B0", borderRadius: 10, marginBottom: 10, borderLeft: "4px solid #E57024" }}>
+                      <div style={{ fontSize: 12, color: "#8a8580", marginBottom: 6, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <span style={{ fontWeight: 600, color: LEVEL_COLORS[c.levelA] }}>{c.compA}: {LEVEL_LABELS[c.levelA]}</span>
+                        <span>×</span>
+                        <span style={{ fontWeight: 600, color: LEVEL_COLORS[c.levelB] }}>{c.compB}: {LEVEL_LABELS[c.levelB]}</span>
+                      </div>
+                      <p style={{ fontSize: 13, color: "#4a4540", lineHeight: 1.6, margin: 0 }}>{c.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <button style={{ ...S.primaryBtn, marginTop: 24 }} onClick={() => setPhase("decisions")}>Próximo: definir prioridades →</button>
+            </div>
+          </div>
+        );
+      }
+
+      // ─── DECISIONS ───────────────────────────────────────────────────
+      if (phase === "decisions") {
+        const allDone = selectedFocus !== null && wantsMentor !== null && (wantsMentor === false || mentorComp !== null);
+        const focusOptions = prioritySuggestions.length > 0 ? prioritySuggestions : scores.filter(s => s.level < 3).sort((a, b) => b.weight - a.weight).slice(0, 3);
+
+        return (
+          <div style={S.container}>
+            <div style={S.resultsCard}>
+              <h2 style={{ ...S.title, fontSize: 22, marginBottom: 6 }}>Suas decisões</h2>
+              <p style={{ textAlign: "center", color: "#6b6560", fontSize: 14, margin: "0 0 28px" }}>Com base no seu perfil, defina suas prioridades para os próximos 3 meses.</p>
+
+              {/* Decision 1 */}
+              <div style={S.decisionBlock}>
+                <h3 style={S.decisionTitle}><span style={{ color: "#E57024", fontSize: 18 }}>1</span> Que competência você vai desenvolver nos próximos 3 meses?</h3>
+                <p style={{ fontSize: 13, color: "#8a8580", margin: "0 0 14px", lineHeight: 1.5 }}>
+                  {prioritySuggestions.length > 0 ? "Com base na sua autoavaliação, sugerimos estas competências como prioridade. Escolha uma:" : "Parabéns! Seu perfil mostra que você já está nos níveis Avançado ou Referência em todas as competências. Se quiser, escolha uma para aprofundar ainda mais:"}
+                </p>
+                {focusOptions.map(s => {
+                  const dim = DIMENSIONS.find(d => d.id === s.dimension);
+                  const isSelected = selectedFocus === s.id;
+                  return (
+                    <button key={s.id} onClick={() => setSelectedFocus(s.id)} style={{ ...S.decisionOption, borderColor: isSelected ? dim.color : "#e0ddd8", backgroundColor: isSelected ? dim.color + "0C" : "#fff", boxShadow: isSelected ? `0 0 0 2px ${dim.color}40` : "none" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{ width: 22, height: 22, borderRadius: "50%", border: `2px solid ${isSelected ? dim.color : "#ccc"}`, backgroundColor: isSelected ? dim.color : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                          {isSelected && <span style={{ color: "#fff", fontSize: 12, lineHeight: 1 }}>✓</span>}
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: "#2d2926" }}><span style={{ color: dim.color }}>{s.id}</span> {s.name}</div>
+                          <div style={{ fontSize: 12, color: "#8a8580", marginTop: 2 }}>Nível atual: <span style={{ color: LEVEL_COLORS[s.level], fontWeight: 600 }}>{LEVEL_LABELS[s.level]}</span>{s.weight === 3 && <span style={{ marginLeft: 8, color: "#E57024", fontWeight: 600 }}>★ Competência fundacional</span>}</div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Decision 2 */}
+              <div style={S.decisionBlock}>
+                <h3 style={S.decisionTitle}><span style={{ color: "#5B2E91", fontSize: 18 }}>2</span> Você quer ser um(a) mentor(a)?</h3>
+                <p style={{ fontSize: 13, color: "#8a8580", margin: "0 0 14px", lineHeight: 1.5 }}>Mentores atuam entre pares, apoiando outros gestores no desenvolvimento de competências específicas. A dedicação é de <strong>2 a 3 horas voluntárias por mês</strong>.</p>
+                <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                  <button onClick={() => { setWantsMentor(true); setMentorComp(null); }} style={{ ...S.yesNoBtn, borderColor: wantsMentor === true ? "#5B2E91" : "#e0ddd8", backgroundColor: wantsMentor === true ? "#5B2E910C" : "#fff", color: wantsMentor === true ? "#5B2E91" : "#6b6560", boxShadow: wantsMentor === true ? "0 0 0 2px #5B2E9140" : "none" }}>Sim, quero ser mentor(a)</button>
+                  <button onClick={() => { setWantsMentor(false); setMentorComp(null); }} style={{ ...S.yesNoBtn, borderColor: wantsMentor === false ? "#8a8580" : "#e0ddd8", backgroundColor: wantsMentor === false ? "#f5f2ee" : "#fff", color: wantsMentor === false ? "#4a4540" : "#6b6560" }}>Não neste momento</button>
+                </div>
+                {wantsMentor === true && mentorSuggestions.length > 0 && (
+                  <React.Fragment>
+                    <p style={{ fontSize: 13, color: "#6b6560", margin: "0 0 12px", lineHeight: 1.5 }}>Com base no seu perfil, estas são as competências em que você pode mentorar. Escolha uma:</p>
+                    {mentorSuggestions.map(s => {
+                      const dim = DIMENSIONS.find(d => d.id === s.dimension);
+                      const isSelected = mentorComp === s.id;
+                      return (
+                        <button key={s.id} onClick={() => setMentorComp(s.id)} style={{ ...S.decisionOption, borderColor: isSelected ? "#5B2E91" : "#e0ddd8", backgroundColor: isSelected ? "#5B2E910C" : "#fff", boxShadow: isSelected ? "0 0 0 2px #5B2E9140" : "none" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <div style={{ width: 22, height: 22, borderRadius: "50%", border: `2px solid ${isSelected ? "#5B2E91" : "#ccc"}`, backgroundColor: isSelected ? "#5B2E91" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                              {isSelected && <span style={{ color: "#fff", fontSize: 12, lineHeight: 1 }}>✓</span>}
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 14, fontWeight: 600, color: "#2d2926" }}><span style={{ color: dim.color }}>{s.id}</span> {s.name}</div>
+                              <div style={{ fontSize: 12, color: "#8a8580", marginTop: 2 }}>Seu nível: <span style={{ color: LEVEL_COLORS[s.level], fontWeight: 600 }}>{LEVEL_LABELS[s.level]}</span>{s.weight === 3 && <span style={{ marginLeft: 8, color: "#5B2E91", fontWeight: 600 }}>★ Fundacional</span>}</div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </React.Fragment>
+                )}
+                {wantsMentor === true && mentorSuggestions.length === 0 && (
+                  <p style={{ fontSize: 13, color: "#8a8580", fontStyle: "italic" }}>No momento, seu perfil indica que as competências ainda estão em desenvolvimento. Continue fortalecendo suas práticas — em breve você poderá atuar como mentor(a)!</p>
+                )}
+              </div>
+
+              {/* Summary and Submit */}
+              {allDone && !submitted && (
+                <div style={S.summaryBlock}>
+                  <h3 style={{ fontSize: 16, fontWeight: 700, color: "#2d2926", margin: "0 0 12px" }}>Resumo das suas decisões</h3>
+                  <div style={{ fontSize: 14, color: "#4a4540", lineHeight: 1.7 }}>
+                    <p style={{ margin: "0 0 8px" }}><strong>Competência-foco:</strong> {selectedFocus} — {COMPETENCIES.find(c => c.id === selectedFocus)?.name}</p>
+                    {wantsMentor ? <p style={{ margin: 0 }}><strong>Mentoria:</strong> Sim — Competência {mentorComp} — {COMPETENCIES.find(c => c.id === mentorComp)?.name}</p> : <p style={{ margin: 0 }}><strong>Mentoria:</strong> Não neste momento</p>}
+                  </div>
+                  <button style={{ ...S.primaryBtn, marginTop: 20, background: "linear-gradient(135deg, #5B2E91 0%, #4a2575 100%)" }} onClick={() => setSubmitted(true)}>✓ Finalizar e enviar resultados</button>
+                  <p style={{ fontSize: 12, color: "#8a8580", marginTop: 10, lineHeight: 1.5, textAlign: "center" }}>Ao finalizar, suas respostas serão compartilhadas com a coordenação do programa.</p>
+                </div>
+              )}
+
+              {submitted && (
+                <div style={{ ...S.summaryBlock, backgroundColor: "#e8f5e9", borderColor: "#a5d6a7", textAlign: "center" }}>
+                  <div style={{ fontSize: 40, marginBottom: 8 }}>✅</div>
+                  <h3 style={{ fontSize: 18, fontWeight: 700, color: "#2e7d32", margin: "0 0 8px", fontFamily: "'DM Serif Display', serif" }}>Autoavaliação enviada!</h3>
+                  <p style={{ fontSize: 14, color: "#4a4540", lineHeight: 1.6, margin: "0 0 4px" }}>Obrigado, <strong>{name.split(" ")[0]}</strong>. Suas respostas foram registradas.</p>
+                  <p style={{ fontSize: 14, color: "#4a4540", lineHeight: 1.6, margin: "0 0 16px" }}>A coordenação do programa usará seu perfil para personalizar sua trilha formativa e organizar a rede de mentoria entre pares.</p>
+                  <div style={{ fontSize: 13, color: "#6b6560", lineHeight: 1.7, textAlign: "left", padding: "12px 16px", backgroundColor: "#fff", borderRadius: 8 }}>
+                    <p style={{ margin: "0 0 6px" }}><strong>Competência-foco:</strong> {selectedFocus} — {COMPETENCIES.find(c => c.id === selectedFocus)?.name}</p>
+                    {wantsMentor ? <p style={{ margin: 0 }}><strong>Mentoria:</strong> {mentorComp} — {COMPETENCIES.find(c => c.id === mentorComp)?.name}</p> : <p style={{ margin: 0 }}><strong>Mentoria:</strong> Não neste momento</p>}
+                  </div>
+                </div>
+              )}
+
+              {!submitted && <button style={S.backBtn} onClick={() => setPhase("results")}>← Voltar ao perfil</button>}
+            </div>
+          </div>
+        );
+      }
+
+      return null;
+    }
+
+    // ─── STYLES ─────────────────────────────────────────────────────────
+    const S = {
+      container: { minHeight: "100vh", background: "linear-gradient(160deg, #faf8f5 0%, #f0ede8 100%)", fontFamily: "'DM Sans', system-ui, sans-serif", padding: "20px 16px", display: "flex", justifyContent: "center", alignItems: "flex-start" },
+      welcomeCard: { maxWidth: 520, width: "100%", backgroundColor: "#fff", borderRadius: 16, padding: "36px 32px", boxShadow: "0 2px 20px rgba(45,41,38,0.06)", border: "1px solid #e8e4df" },
+      logoArea: { textAlign: "center", marginBottom: 24 },
+      compassIcon: { fontSize: 42, marginBottom: 8, textAlign: "center" },
+      title: { fontFamily: "'DM Serif Display', serif", fontSize: 30, fontWeight: 400, color: "#2d2926", margin: "0 0 4px", textAlign: "center" },
+      subtitle: { fontSize: 14, color: "#8a8580", margin: 0, letterSpacing: 0.5, textAlign: "center" },
+      welcomeText: { fontSize: 15, color: "#4a4540", marginBottom: 24 },
+      introSection: { marginBottom: 16, padding: "14px 16px", backgroundColor: "#faf8f5", borderRadius: 10, border: "1px solid #f0ede8" },
+      introTitle: { fontSize: 14, fontWeight: 700, color: "#2d2926", margin: "0 0 6px" },
+      introP: { fontSize: 14, color: "#4a4540", lineHeight: 1.6, margin: 0 },
+      formGroup: { marginBottom: 16 },
+      label: { display: "block", fontSize: 13, fontWeight: 600, color: "#4a4540", marginBottom: 5 },
+      input: { width: "100%", padding: "10px 14px", borderRadius: 8, border: "1.5px solid #e0ddd8", fontSize: 15, fontFamily: "'DM Sans', sans-serif", color: "#2d2926", backgroundColor: "#faf8f5", outline: "none", boxSizing: "border-box", transition: "border-color 0.2s" },
+      primaryBtn: { width: "100%", padding: "14px 0", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #E57024 0%, #d4621c 100%)", color: "#fff", fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: "pointer", marginTop: 8, transition: "all 0.2s" },
+      progressContainer: { position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, padding: "12px 20px 8px", background: "rgba(250,248,245,0.95)", backdropFilter: "blur(8px)" },
+      progressTrack: { height: 5, backgroundColor: "#e8e4df", borderRadius: 3, overflow: "hidden" },
+      progressFill: { height: "100%", borderRadius: 3, transition: "width 0.4s ease" },
+      progressLabel: { textAlign: "center", fontSize: 12, color: "#8a8580", marginTop: 4, fontWeight: 500 },
+      assessCard: { maxWidth: 600, width: "100%", backgroundColor: "#fff", borderRadius: 16, padding: "32px 28px", boxShadow: "0 2px 20px rgba(45,41,38,0.06)", border: "1px solid #e8e4df", marginTop: 40 },
+      dimBadge: { display: "inline-block", padding: "4px 14px", borderRadius: 20, fontSize: 13, fontWeight: 600, border: "1px solid", marginBottom: 12 },
+      compTitle: { fontFamily: "'DM Serif Display', serif", fontSize: 20, fontWeight: 400, color: "#2d2926", margin: "0 0 8px", lineHeight: 1.35 },
+      optionsGrid: { display: "flex", flexDirection: "column", gap: 10 },
+      optionBtn: { display: "flex", alignItems: "flex-start", gap: 12, padding: "14px 16px", borderRadius: 10, border: "1.5px solid #e0ddd8", backgroundColor: "#fff", cursor: "pointer", textAlign: "left", transition: "all 0.2s", fontFamily: "'DM Sans', sans-serif" },
+      optionLetter: { width: 26, height: 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, flexShrink: 0, marginTop: 1 },
+      optionText: { fontSize: 14, color: "#4a4540", lineHeight: 1.55, margin: 0 },
+      backBtn: { marginTop: 16, padding: "8px 16px", borderRadius: 8, border: "1px solid #e0ddd8", backgroundColor: "transparent", color: "#8a8580", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" },
+      resultsCard: { maxWidth: 560, width: "100%", backgroundColor: "#fff", borderRadius: 16, padding: "32px 28px", boxShadow: "0 2px 20px rgba(45,41,38,0.06)", border: "1px solid #e8e4df" },
+      decisionBlock: { marginBottom: 28, padding: "20px", backgroundColor: "#faf8f5", borderRadius: 12, border: "1px solid #e8e4df" },
+      decisionTitle: { fontSize: 16, fontWeight: 600, color: "#2d2926", margin: "0 0 8px", lineHeight: 1.4 },
+      decisionOption: { display: "block", width: "100%", padding: "12px 14px", borderRadius: 10, border: "1.5px solid #e0ddd8", backgroundColor: "#fff", cursor: "pointer", textAlign: "left", transition: "all 0.2s", fontFamily: "'DM Sans', sans-serif", marginBottom: 8 },
+      yesNoBtn: { flex: 1, padding: "10px 14px", borderRadius: 10, border: "1.5px solid #e0ddd8", backgroundColor: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", transition: "all 0.2s" },
+      summaryBlock: { padding: "20px", backgroundColor: "#f0ede8", borderRadius: 12, border: "1px solid #e0ddd8", marginTop: 8, marginBottom: 16 },
+    };
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
